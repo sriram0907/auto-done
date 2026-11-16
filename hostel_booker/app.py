@@ -90,6 +90,7 @@ DISH_SCHEDULE = {
     },
     "BOILED EGG/EGG KURMA": {
         "Monday": "Breakfast",
+        "Monday": "Lunch",
         "Tuesday": "Lunch",
         "Thursday": "Breakfast",
         "Thursday": "Lunch",
