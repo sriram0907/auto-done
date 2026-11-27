@@ -89,15 +89,13 @@ DISH_SCHEDULE = {
         "Sunday":    "Breakfast",
     },
     "BOILED EGG/EGG KURMA": {
-        "Monday": "Breakfast",
-        "Monday": "Lunch",
-        "Tuesday": "Lunch",
-        "Thursday": "Breakfast",
-        "Thursday": "Lunch",
-        "Saturday": "Dinner",
-        "Friday":"Lunch",
-        "Wednesday":   "Dinner",
-    },
+    "Monday":    ["Breakfast", "Lunch"],
+    "Tuesday":   ["Lunch"],
+    "Wednesday": ["Dinner"],
+    "Thursday":  ["Breakfast", "Lunch"],
+    "Friday":    ["Breakfast", "Lunch"],
+    "Saturday":  ["Dinner"],
+},
     "MUTTON CURRY":        {},
     "BABY CORN MANCHURIAN": {
         "Thursday":"Dinner",
@@ -105,13 +103,23 @@ DISH_SCHEDULE = {
     "PANEER":              {},
 }
 
-def get_meal_for_date(dish_name, date_str):
-    """Return the meal time for a dish on a given date (format: DD-MM-YYYY)."""
+def get_meals_for_date(dish_name, date_str):
+    """Return the list of meals a dish is served on a given date (format: DD-MM-YYYY)."""
     try:
         day = datetime.datetime.strptime(date_str, "%d-%m-%Y").strftime("%A")
-        return DISH_SCHEDULE.get(dish_name, {}).get(day, "Lunch")
     except Exception:
-        return "Lunch"
+        return ["Lunch"]
+    meals = DISH_SCHEDULE.get(dish_name, {}).get(day)
+    if meals is None:
+        return ["Lunch"]        # same default as before
+    if isinstance(meals, str):
+        return [meals]          # old single-string entries still work
+    return list(meals)
+
+
+def get_meal_for_date(dish_name, date_str):
+    """First meal for the date. Kept so existing callers don't break."""
+    return get_meals_for_date(dish_name, date_str)[0]
 
 # ─── Session helpers ──────────────────────────────────────────────────────────
 
@@ -130,18 +138,14 @@ def save_session_cookies(s):
 # ─── Scraping ─────────────────────────────────────────────────────────────────
 
 def enrich_dates(dish_name, raw_dates):
-    """Turn ['16-07-2026', ...] into [{'date':'16-07-2026','day':'Thu','meal':'Dinner'}, ...]."""
     enriched = []
     for d in raw_dates:
         try:
-            day_short = datetime.datetime.strptime(d, "%d-%m-%Y").strftime("%a")  # Mon, Tue...
+            day_short = datetime.datetime.strptime(d, "%d-%m-%Y").strftime("%a")
         except Exception:
             day_short = ""
-        enriched.append({
-            "date": d,
-            "day": day_short,
-            "meal": get_meal_for_date(dish_name, d),
-        })
+        for meal in get_meals_for_date(dish_name, d):
+            enriched.append({"date": d, "day": day_short, "meal": meal})
     return enriched
 
 def scrape_dishes(s):
@@ -293,8 +297,6 @@ def preview():
         if name_key not in request.form:
             break
         name = request.form.get(name_key, "")
-        # selections_json is a list of {"date": "...", "qty": N} — one entry per
-        # date the user actually ticked, each with its own quantity.
         selections_json = request.form.get(f"dish_selections_{idx}", "[]")
         try:
             selections = json.loads(selections_json)
@@ -304,11 +306,20 @@ def preview():
         max_qty = get_max_qty(name)
         for sel in selections:
             date = sel.get("date", "")
-            qty = int(sel.get("qty", 0))
+            meal = sel.get("meal", "")
+            try:
+                qty = int(sel.get("qty", 0))
+            except (TypeError, ValueError):
+                qty = 0
             if not date or qty <= 0:
                 continue
-            qty = min(qty, max_qty)  # enforce server-side cap regardless of client
-            meal = get_meal_for_date(name, date)
+
+            # Use the meal the user picked, but only if it's valid for that date.
+            # Otherwise fall back to the schedule's first meal.
+            if meal not in get_meals_for_date(name, date):
+                meal = get_meal_for_date(name, date)
+
+            qty = min(qty, max_qty)
             bookings.append({
                 "name": name,
                 "token_id": PTOKEN_MAP.get(name, 0),
@@ -320,7 +331,6 @@ def preview():
 
     rollno = session.get("rollno", "Unknown")
     return render_template("index.html", view="preview", bookings=bookings, rollno=rollno)
-
 
 BOOKING_HEADERS = {
     "Content-Type": "application/x-www-form-urlencoded",
@@ -355,7 +365,7 @@ def book():
         for index, b in enumerate(bookings):
             dish_name = b.get("name", "")
             date = b.get("date", "")
-            meal = get_meal_for_date(dish_name, date)
+            meal = b.get("meal") or get_meal_for_date(dish_name, date)
             qty = min(int(b.get("qty", 1)), get_max_qty(dish_name))
             token_id = b.get("token_id") or PTOKEN_MAP.get(dish_name, 0)
 

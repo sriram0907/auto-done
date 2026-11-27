@@ -1128,9 +1128,10 @@
                 {% if has_dates and dish.has_tokens %}
                 {% for d in dish.dates %}
                 <button type="button" class="date-pill-toggle selected meal-{{ d.meal | lower }}"
-                  data-date="{{ d.date }}" onclick="toggleDatePill(this)">
+                  data-date="{{ d.date }}" data-meal="{{ d.meal }}" onclick="toggleDatePill(this)">
                   <span class="pill-date">{{ d.date[:5] }}</span>
                   <span class="pill-day">{{ d.day }}</span>
+                  <span class="pill-meal">{%- if d.meal | lower == 'breakfast' -%}B'fast{%- elif d.meal | lower == 'lunch' -%}Lunch{%- elif d.meal | lower == 'dinner' -%}Dinner{%- else -%}{{ d.meal }}{%- endif -%}</span>
                 </button>
                 {% endfor %}
                 {% elif not dish.has_tokens %}
@@ -1277,6 +1278,14 @@
     .date-pill-toggle .pill-day {
       opacity: 0.75;
       font-weight: 500;
+    }
+
+    .date-pill-toggle .pill-meal {
+      font-size: 0.65rem;
+      font-weight: 700;
+      opacity: 0.85;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
     }
 
     .date-pill-toggle.selected {
@@ -1529,10 +1538,10 @@
         if (qty === 0) return; // dish skipped
 
         const selectedDates = Array.from(row.querySelectorAll('.date-pill-toggle.selected'))
-          .map(b => b.dataset.date);
+          .map(b => ({ date: b.dataset.date, meal: b.dataset.meal }));
         if (selectedDates.length === 0) return; // no dates ticked for this dish
 
-        const selections = selectedDates.map(d => ({ date: d, qty: qty }));
+        const selections = selectedDates.map(d => ({ date: d.date, meal: d.meal, qty: qty }));
 
         addField(`dish_name_${fieldIdx}`, row.dataset.dishName);
         addField(`dish_selections_${fieldIdx}`, JSON.stringify(selections));
