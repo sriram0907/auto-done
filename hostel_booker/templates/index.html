@@ -1070,15 +1070,13 @@
       <div class="glass-card">
         <div class="section-header">
           <div>
-            <div class="section-title">Select Dishes to Book</div>
-            <div class="section-subtitle">
-              Tap a date to include/exclude it. Set quantity to <strong>0</strong> to skip a dish entirely.
-              Dishes marked <em>No tokens</em> are not available this cycle.
+            <div class="section-title">Select Dishes to Book (you can deselect individual slots by clicking on them)
             </div>
+
           </div>
           <!-- Quick Select Buttons -->
           <div style="display: flex; gap: 12px; margin: 16px 0 12px 0; align-items: center; flex-wrap: wrap;">
-            <span style="color: var(--text-dim); font-size: 13px; letter-spacing: 0.5px;">Quick select:</span>
+            <span style="color: var(--text-dim); font-size: 13px; letter-spacing: 0.5px;">Select:</span>
 
             <button onclick="setAllQty(1)" class="quick-select-btn quick-select-primary">
               ✅ Set All to 1
@@ -1131,7 +1129,9 @@
                   data-date="{{ d.date }}" data-meal="{{ d.meal }}" onclick="toggleDatePill(this)">
                   <span class="pill-date">{{ d.date[:5] }}</span>
                   <span class="pill-day">{{ d.day }}</span>
-                  <span class="pill-meal">{%- if d.meal | lower == 'breakfast' -%}B'fast{%- elif d.meal | lower == 'lunch' -%}Lunch{%- elif d.meal | lower == 'dinner' -%}Dinner{%- else -%}{{ d.meal }}{%- endif -%}</span>
+                  <span class="pill-meal">{%- if d.meal | lower == 'breakfast' -%}B'fast{%- elif d.meal | lower ==
+                    'lunch' -%}Lunch{%- elif d.meal | lower == 'dinner' -%}Dinner{%- else -%}{{ d.meal }}{%- endif
+                    -%}</span>
                 </button>
                 {% endfor %}
                 {% elif not dish.has_tokens %}
